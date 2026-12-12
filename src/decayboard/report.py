@@ -7,7 +7,6 @@ busiest tiers.  The text form is the same document with sorted keys.
 from __future__ import annotations
 
 import json
-import time
 
 
 def build(state):
@@ -22,13 +21,15 @@ def build(state):
     return {
         "accepted": int(stats["accepted"]),
         "rejected": int(stats["rejected"]),
+        "reject_reasons": {code: int(n) for code, n in stats["reject_reasons"].items()},
         "players": len({row["acct"] for row in index["records"]}),
         "tiers": len(index["vocab"]),
         "asks": int(stats["requests"]),
         "shown": int(stats["shown"]),
+        "cache_hits": int(cache["hits"]),
+        "cache_misses": int(cache["misses"]),
         "top_tiers": busiest,
-        "version": "1",
-        "elapsed_ms": round(time.perf_counter() % 1000.0, 6),
+        "version": "3",
     }
 
 

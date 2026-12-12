@@ -26,7 +26,7 @@ _REGION = re.compile(r"^[a-z]{2}[0-9]$")
 
 def score_of(tier, points, idle):
     """What a player still holds: the points on file less the tier drain."""
-    return max(0, points - idle)
+    return max(0, points - DECAY[tier] * idle)
 
 
 def read(lines, ledger=None):
@@ -45,7 +45,7 @@ def read(lines, ledger=None):
             refuse("bad_fields")
             continue
         acct, tier, points, idle, region, state = parts
-        acct = acct.strip()
+        acct = acct.upper()
         if not _ACCT.match(acct):
             refuse("bad_acct")
             continue
@@ -56,7 +56,7 @@ def read(lines, ledger=None):
             refuse("bad_points")
             continue
         points = int(points)
-        if not 0 <= points:
+        if not 0 <= points <= POINTS_MAX:
             refuse("bad_points")
             continue
         if not idle.isdigit():

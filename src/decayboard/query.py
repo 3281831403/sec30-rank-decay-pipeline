@@ -21,8 +21,19 @@ def check(spec):
     """Return ``(ok, reason)`` for a question."""
     if not isinstance(spec, dict):
         return False, "bad_shape"
-    if "tier" not in spec or "floor" not in spec or "take" not in spec:
+    if set(spec) != {"tier", "floor", "take"}:
         return False, "bad_fields"
+    tier, floor, take = spec["tier"], spec["floor"], spec["take"]
+    if not isinstance(tier, str) or tier not in TIERS:
+        return False, "bad_tier"
+    if not isinstance(floor, int) or isinstance(floor, bool):
+        return False, "bad_floor"
+    if not 0 <= floor <= FLOOR_HI:
+        return False, "bad_floor"
+    if not isinstance(take, int) or isinstance(take, bool):
+        return False, "bad_take"
+    if not 1 <= take <= TAKE_MAX:
+        return False, "bad_take"
     return True, ""
 
 
@@ -40,7 +51,7 @@ def _hit(record):
 def run(index, cache, spec, ledger=None):
     """Assemble the answer for an already checked question."""
     ledger = ledger if ledger is not None else Ledger()
-    key = (spec["tier"], spec["take"])
+    key = (spec["tier"], spec["floor"], spec["take"])
     cached = cache.fetch(key)
     if cached is not None:
         return cached
@@ -50,10 +61,9 @@ def run(index, cache, spec, ledger=None):
         ledger.spend(1)
         record = index["records_by_id"][rid]
         if record["score"] < spec["floor"]:
-            continue
+            break
         rows.append(_hit(record))
-        ledger.spend(1)
-    rows.sort(key=lambda row: row["id"])
-    del rows[spec["take"]:]
+        if len(rows) >= spec["take"]:
+            break
     cache.store(key, rows)
     return rows

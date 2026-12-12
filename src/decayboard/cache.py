@@ -27,14 +27,16 @@ class Cache:
         if key in self._data:
             self.hits += 1
             self._data.move_to_end(key)
-            return self._data[key]
+            return [dict(row) for row in self._data[key]]
         self.misses += 1
         return None
 
     def store(self, key, rows):
-        if key not in self._data and len(self._data) > self.capacity:
-            self._data.popitem(last=False)
-        self._data[key] = rows
+        if key not in self._data and len(self._data) >= self.capacity:
+            if self.capacity > 0:
+                self._data.popitem(last=False)
+        if self.capacity > 0:
+            self._data[key] = [dict(row) for row in rows]
 
     def stats(self):
         return {"hits": self.hits, "misses": self.misses, "size": len(self._data)}
